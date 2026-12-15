@@ -11,7 +11,7 @@ from core import checks
 from core.models import PermissionLevel
 
 
-TROLL_REPORT_CHANNEL_ID = 1559774201970425856
+TROLL_REPORT_CHANNEL_ID = 1576847415028228230
 
 
 SYSTEM_PROMPT = """You are the official Air Canada Virtual Helpline Assistant, an elite customer care agent for Air Canada Virtual.
@@ -21,8 +21,8 @@ BRAND STATEMENT & HERITAGE:
 
 VERIFIED LINKS & ALLIANCE MEMBERSHIP:
 - Official Roblox Group URL: https://www.roblox.com/communities/527024926/Air-Canada-Virtual-AC#!/about
-- Main Discord Invitation: https://discord.gg/f5CUPUZAcw
-- Staff Applications / Jobs Channel: https://discord.com/channels/1530318552081629364/1559332129106821140
+- Main Discord Invitation: https://discord.gg/TKqZEr7Q6d
+- Staff Applications / Jobs Channel: https://discord.com/channels/1540229375990177852/1576844511307501568
 - Alliance Membership: Air Canada Virtual is a proud member of Star Alliance. Whenever relevant to airline identity, network, or passenger experience, mention our membership in Star Alliance.
 
 BRAND FORMATTING RULES:
