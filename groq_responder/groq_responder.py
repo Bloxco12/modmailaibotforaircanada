@@ -470,6 +470,8 @@ class GroqAutoResponder(commands.Cog):
         self.pending_fastpass = set()
         # Tracks users whose appeal was approved by staff so the AI stays paused for human review
         self.appealing_users = set()
+        # Message IDs already answered, so the first message is never answered twice
+        self._handled_messages = set()
         # Global rate-limit lock and timestamp to enforce at least 5 seconds between Groq API requests
         self._rate_lock = asyncio.Lock()
         self._last_request_time = 0.0
@@ -805,18 +807,22 @@ class GroqAutoResponder(commands.Cog):
 
     @commands.Cog.listener()
     async def on_thread_ready(self, thread, creator, category, initial_message):
-        """Initializes AI tracking when a new ticket opens (unless it's a human-reviewed appeal)."""
+        """Initializes AI tracking when a new ticket opens and answers the first message."""
         if thread.recipient and thread.recipient.id in self.appealing_users:
             self.appealing_users.discard(thread.recipient.id)
             return
 
-        self.active_threads[thread.id] = [
-            {
-                "role": "system",
-                "content": SYSTEM_PROMPT,
-            }
-        ]
+        self.active_threads[thread.id] = [{"role": "system", "content": SYSTEM_PROMPT}]
         self.pending_fastpass.discard(thread.id)
+
+        # Respond to the message that opened the ticket
+        if (
+            initial_message is not None
+            and initial_message.guild is None
+            and not initial_message.author.bot
+            and not initial_message.content.startswith(self.bot.prefix)
+        ):
+            await self._process_message(thread, initial_message)
 
     @commands.Cog.listener()
     async def on_thread_close(self, thread, closer, silent, delete_channel, message, timer):
@@ -827,20 +833,24 @@ class GroqAutoResponder(commands.Cog):
     @commands.Cog.listener()
     async def on_message(self, message):
         """Listens for user DMs and generates a Groq AI response."""
-        # Ignore bots and messages sent inside a server
         if message.author.bot or message.guild is not None:
             return
-
-        # Ignore commands
         if message.content.startswith(self.bot.prefix):
             return
 
-        # Wait briefly for Modmail core to create/log the thread
         await asyncio.sleep(1.5)
-
         thread = await self.bot.threads.find(recipient=message.author)
         if not thread or thread.id not in self.active_threads:
+            return  # New tickets get answered by on_thread_ready
+        await self._process_message(thread, message)
+
+    async def _process_message(self, thread, message):
+        """Runs the AI pipeline for one guest message."""
+        if message.id in self._handled_messages or thread.id not in self.active_threads:
             return
+        self._handled_messages.add(message.id)
+        if len(self._handled_messages) > 5000:
+            self._handled_messages.clear()
 
         config = await self.db.find_one({"_id": "config"})
         if not config or not config.get("api_key"):
